@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Environment, Float, ContactShadows } from '@react-three/drei';
 import { ArrowRight, ArrowUpRight, Menu, X, CalendarDays, Users, Utensils, ChefHat, Leaf, Clock3, MapPin, Instagram, Facebook, Phone, Star, Check, Wine, Coffee } from 'lucide-react';
 
 const images = {
@@ -17,6 +19,58 @@ const menuItems = [
   {category:'THE MAIN EVENT',name:'Herb-Roasted Seasonal Plate',description:'Seasonal vegetables, fragrant herbs, silky mash and house jus.',price:'₹795',image:images.dish2,tag:'CHEF’S PICK'},
   {category:'A SWEET FINISH',name:'Vanilla Bean Panna Cotta',description:'Madagascar vanilla, fresh berries and a delicate citrus glaze.',price:'₹395',image:images.dessert,tag:'MADE IN-HOUSE'}
 ];
+
+
+function SignaturePlate(){
+  const group=useRef();
+  useFrame((state,delta)=>{
+    if(group.current){
+      group.current.rotation.y += delta*0.12;
+      group.current.rotation.z = Math.sin(state.clock.elapsedTime*0.35)*0.035;
+    }
+  });
+  return <group ref={group} rotation={[-0.22,-0.28,-0.08]} scale={1.05}>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.22,0]} receiveShadow>
+      <cylinderGeometry args={[1.58,1.58,0.12,96]}/>
+      <meshStandardMaterial color="#e8e0d1" roughness={0.24} metalness={0.08}/>
+    </mesh>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.145,0]}>
+      <torusGeometry args={[1.42,0.025,12,96]}/>
+      <meshStandardMaterial color="#b99564" metalness={0.72} roughness={0.24}/>
+    </mesh>
+    <mesh position={[0,-0.12,0]}>
+      <cylinderGeometry args={[1.08,1.12,0.045,72]}/>
+      <meshStandardMaterial color="#f5eee2" roughness={0.3}/>
+    </mesh>
+    <Float speed={1.4} rotationIntensity={0.12} floatIntensity={0.12}>
+      <mesh position={[-0.35,0.05,0.12]} scale={[0.48,0.18,0.35]} rotation={[0.2,0.4,-0.3]}>
+        <sphereGeometry args={[1,32,24]}/><meshStandardMaterial color="#d66c43" roughness={0.3}/>
+      </mesh>
+      <mesh position={[0.34,0.03,-0.18]} scale={[0.4,0.16,0.3]} rotation={[0.1,-0.5,0.25]}>
+        <sphereGeometry args={[1,32,24]}/><meshStandardMaterial color="#b84b32" roughness={0.32}/>
+      </mesh>
+      <mesh position={[0.12,0.07,0.38]} scale={[0.32,0.14,0.23]} rotation={[0.1,0.7,0.2]}>
+        <sphereGeometry args={[1,32,24]}/><meshStandardMaterial color="#e5a65f" roughness={0.3}/>
+      </mesh>
+      {[-1,0,1].map((n)=><mesh key={n} position={[n*0.36,0.13,-0.45+n*0.08]} rotation={[0.1,n*0.55,-0.45+n*0.5]} scale={[0.12,0.035,0.32]}>
+        <sphereGeometry args={[1,24,16]}/><meshStandardMaterial color={n===0?"#617d4b":"#82945b"} roughness={0.65}/>
+      </mesh>)}
+      <mesh position={[-0.1,0.15,-0.12]} scale={[0.16,0.055,0.16]}>
+        <sphereGeometry args={[1,24,16]}/><meshStandardMaterial color="#f3d8a0" roughness={0.38}/>
+      </mesh>
+    </Float>
+  </group>;
+}
+function HeroScene(){
+  return <div className="hero-scene" aria-hidden="true"><Canvas dpr={[1,1.5]} camera={{position:[0,2.4,5.8],fov:38}} gl={{alpha:true,antialias:true}}>
+    <ambientLight intensity={1.5}/>
+    <directionalLight position={[3,5,4]} intensity={3.2} color="#ffe0b2"/>
+    <pointLight position={[-3,1,2]} intensity={2} color="#b6c99a"/>
+    <SignaturePlate/>
+    <ContactShadows position={[0,-0.42,0]} opacity={0.32} scale={5} blur={2.8}/>
+    <Environment preset="studio"/>
+  </Canvas></div>;
+}
 
 function Eyebrow({children}) { return <div className="eyebrow"><span/>{children}</div>; }
 
@@ -46,7 +100,7 @@ export default function App(){
       <nav className={menuOpen?'nav nav-open':'nav'}><a href="#story" onClick={close}>Our story</a><a href="#menu" onClick={close}>The menu</a><a href="#experience" onClick={close}>The experience</a><a href="#visit" onClick={close}>Find us</a><a className="nav-book" href="#reservation" onClick={close}>Book a table <ArrowUpRight size={15}/></a></nav>
     </header>
     <main>
-      <section className="hero" id="home"><img src={images.hero} alt="Warmly lit restaurant dining room with a beautifully set table"/><div className="hero-shade"/><div className="hero-copy"><Eyebrow>WELCOME TO THE TABLE</Eyebrow><h1>Come hungry.<br/><em>Leave happy.</em></h1><p>Thoughtful plates, seasonal ingredients and the kind of hospitality that makes you want to stay a little longer.</p><a className="hero-link" href="#menu">Explore our menu <span><ArrowRight size={17}/></span></a></div><div className="hero-foot"><span>FRESHLY PREPARED · LOCALLY INSPIRED</span><span>01 — A PLACE TO GATHER</span></div></section>
+      <section className="hero" id="home"><img src={images.hero} alt="Warmly lit restaurant dining room with a beautifully set table"/><div className="hero-shade"/><HeroScene/><div className="hero-copy"><Eyebrow>WELCOME TO THE TABLE</Eyebrow><h1>Come hungry.<br/><em>Leave happy.</em></h1><p>Thoughtful plates, seasonal ingredients and the kind of hospitality that makes you want to stay a little longer.</p><a className="hero-link" href="#menu">Explore our menu <span><ArrowRight size={17}/></span></a></div><div className="hero-foot"><span>FRESHLY PREPARED · LOCALLY INSPIRED</span><span>01 — A PLACE TO GATHER</span></div></section>
 
       <section className="booking-wrap" id="reservation"><form className="booking-card" onSubmit={reserve}>
         <div className="booking-intro"><Eyebrow>YOUR PLACE IS AT THE TABLE</Eyebrow><h2>Make a reservation</h2></div>
