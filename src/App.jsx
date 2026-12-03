@@ -125,7 +125,8 @@ function Room({ progress, selectedTable, onSelect }) {
   useFrame((state, delta) => {
     smooth.current += (progress - smooth.current) * Math.min(1, delta * 2.2);
     const p = smooth.current;
-    const travel = p * p * (3 - 2 * p);\n    camera.position.set(0, 2.8 - travel*.35, 10.2 - travel*8.4);
+    const travel = p * p * (3 - 2 * p);
+    camera.position.set(0, 2.8 - travel*.35, 10.2 - travel*8.4);
     camera.lookAt(0, 1.25, -1.45 - p*.8);
   });
   return <>
