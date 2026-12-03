@@ -60,7 +60,7 @@ function Chair({ x, z, rotation = 0 }) {
       <boxGeometry args={[.66, .12, .62]} />
       <meshStandardMaterial color="#314438" roughness={.72} />
     </mesh>
-    <mesh position={[0, .91, -.24]} castShadow>
+    <mesh position={[0, .91, .24]} castShadow>
       <boxGeometry args={[.66, .82, .1]} />
       <meshStandardMaterial color="#314438" roughness={.72} />
     </mesh>
@@ -125,7 +125,7 @@ function Room({ progress, selectedTable, onSelect }) {
   useFrame((state, delta) => {
     smooth.current += (progress - smooth.current) * Math.min(1, delta * 2.2);
     const p = smooth.current;
-    camera.position.set(0, 2.8 - p*.35, 10.2 - p*5.15);
+    const travel = p * p * (3 - 2 * p);\n    camera.position.set(0, 2.8 - travel*.35, 10.2 - travel*8.4);
     camera.lookAt(0, 1.25, -1.45 - p*.8);
   });
   return <>
@@ -164,6 +164,18 @@ function Room({ progress, selectedTable, onSelect }) {
     {[-4.6,4.6].map((x,i)=><group key={i} position={[x,2.6,-6.58]}>
       <mesh><boxGeometry args={[2.2,3.1,.12]}/><meshStandardMaterial color="#b88d5a" metalness={.35} roughness={.4}/></mesh>
       <mesh position={[0,0,.08]}><boxGeometry args={[1.94,2.82,.04]}/><meshStandardMaterial color="#1d2923" emissive="#c48d52" emissiveIntensity={.15}/></mesh>
+    </group>)}
+    {[-3.5,0,3.5].map((x,i)=><group key={i} position={[x,4.85,-3.35]}>
+      <mesh position={[0,-.55,0]}><cylinderGeometry args={[.018,.018,1.1,12]}/><meshStandardMaterial color="#b88d5a" metalness={.7} roughness={.25}/></mesh>
+      <mesh position={[0,-1.18,0]}><cylinderGeometry args={[.18,.42,.34,32,1,true]}/><meshStandardMaterial color="#d1b17c" metalness={.35} roughness={.34} side={2}/></mesh>
+      <pointLight position={[0,-1.35,0]} intensity={18} distance={5} color="#ffc982"/>
+      <mesh position={[0,-1.39,0]}><sphereGeometry args={[.09,16,16]}/><meshStandardMaterial color="#ffe1ad" emissive="#ffbd6b" emissiveIntensity={2}/></mesh>
+    </group>)}
+    {[-5.4,5.4].map((x,i)=><group key={i} position={[x,0,-5.8]}>
+      <mesh position={[0,.55,0]}><cylinderGeometry args={[.24,.3,1.1,16]}/><meshStandardMaterial color="#72533a" roughness={.8}/></mesh>
+      {[0,1,2,3].map(n=><mesh key={n} position={[Math.cos(n*Math.PI/2)*.32,1.25+((n%2)*.18),Math.sin(n*Math.PI/2)*.32]} rotation={[.25,n*Math.PI/2,.35]}>
+        <coneGeometry args={[.28,.9,8]}/><meshStandardMaterial color={n%2?'#536b4d':'#71845b'} roughness={.9}/>
+      </mesh>)}
     </group>)}
     {tables.map(t=><DiningTable key={t.id} table={t} selected={selectedTable===t.id} onSelect={onSelect}/>)}
     <mesh position={[0,2.8,-5.6]}>
