@@ -1,6 +1,6 @@
-# Aurelia Hotel Website
+# The Olive Table — Restaurant Website
 
-A responsive, editorial-style hotel and retreat website built with React and Vite.
+A responsive restaurant website built with React and Vite. Includes a restaurant landing page, sample menu highlights, experience/story sections, location/contact details and a reservation request form that prepares a WhatsApp message.
 
 ## Run locally
 ```bash
@@ -17,4 +17,4 @@ npm run build
 Import this GitHub repository in Vercel. Framework preset: **Vite**. Build command: `npm run build`. Output directory: `dist`.
 
 ## Before launch
-This repository currently uses the editable demo identity **Aurelia Hotel** and sample room descriptions, INR prices, contact details and photography. Replace these with the hotel's approved brand, actual property/location, verified room inventory, real rates, contact details and booking engine. The date form prepares an enquiry only; it does not confirm a reservation or check live inventory.
+The current editable demo identity is **The Olive Table**. Replace it with the restaurant's approved name, logo, address, phone number, WhatsApp business number, opening hours, actual menu, prices and approved photography. The reservation form collects a preferred date/time and guest details, then opens a WhatsApp message for the restaurant to confirm manually; it does not check live table inventory or guarantee a booking. Update the WhatsApp destination in `src/App.jsx` from the generic `https://wa.me/?text=` URL to the restaurant's WhatsApp number once known.
