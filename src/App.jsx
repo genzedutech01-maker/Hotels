@@ -1,129 +1,295 @@
-import { useState, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Float, ContactShadows } from '@react-three/drei';
-import { ArrowRight, ArrowUpRight, Menu, X, CalendarDays, Users, Utensils, ChefHat, Leaf, Clock3, MapPin, Instagram, Facebook, Phone, Star, Check, Wine, Coffee } from 'lucide-react';
-
-const images = {
-  hero:'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=2200&q=90',
-  dish1:'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85',
-  dish2:'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=1000&q=85',
-  dish3:'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1000&q=85',
-  dining:'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=85',
-  chef:'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=1200&q=85',
-  interior:'https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?auto=format&fit=crop&w=1800&q=85',
-  dessert:'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=1000&q=85'
-};
+import { useEffect, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment, Float, Html } from '@react-three/drei';
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock3, MapPin, Menu as MenuIcon, Phone, Users, Utensils, X } from 'lucide-react';
 
 const menuItems = [
-  {category:'FROM THE GARDEN',name:'Heirloom Tomato & Burrata',description:'Garden tomatoes, creamy burrata, basil oil, toasted sourdough.',price:'₹595',image:images.dish3,tag:'GUEST FAVOURITE'},
-  {category:'THE MAIN EVENT',name:'Herb-Roasted Seasonal Plate',description:'Seasonal vegetables, fragrant herbs, silky mash and house jus.',price:'₹795',image:images.dish2,tag:'CHEF’S PICK'},
-  {category:'A SWEET FINISH',name:'Vanilla Bean Panna Cotta',description:'Madagascar vanilla, fresh berries and a delicate citrus glaze.',price:'₹395',image:images.dessert,tag:'MADE IN-HOUSE'}
+  { group: 'TO BEGIN', name: 'Burrata & Heirloom Tomato', detail: 'Whipped basil oil · aged balsamic · grilled sourdough', price: '₹595', note: 'HOUSE FAVOURITE' },
+  { group: 'FROM THE KITCHEN', name: 'Wild Mushroom Risotto', detail: 'Slow-stirred arborio · parmesan · thyme · truffle', price: '₹745', note: 'VEGETARIAN' },
+  { group: 'FROM THE KITCHEN', name: 'Herb-Roasted Chicken', detail: 'Pan jus · seasonal vegetables · potato purée', price: '₹895', note: 'CHEF’S PICK' },
+  { group: 'A LITTLE SWEET', name: 'Vanilla Bean Panna Cotta', detail: 'Seasonal berries · citrus · almond crumb', price: '₹395', note: 'MADE IN-HOUSE' }
 ];
 
+const tables = [
+  { id: 'T01', name: 'Window table', seats: 2, x: -3.15, z: -2.2 },
+  { id: 'T02', name: 'Garden table', seats: 4, x: 0, z: -2.35 },
+  { id: 'T03', name: 'Corner table', seats: 2, x: 3.05, z: -2.2 },
+  { id: 'T04', name: 'Lounge table', seats: 4, x: -3.1, z: -4.75 },
+  { id: 'T05', name: 'Centre table', seats: 4, x: 0, z: -4.8 },
+  { id: 'T06', name: 'Quiet table', seats: 2, x: 3.1, z: -4.75 }
+];
 
-function SignaturePlate(){
-  const group=useRef();
-  useFrame((state,delta)=>{
-    if(group.current){
-      group.current.rotation.y += delta*0.12;
-      group.current.rotation.z = Math.sin(state.clock.elapsedTime*0.35)*0.035;
+function Door({ side, progress }) {
+  const hinge = useRef();
+  const left = side === 'left';
+  useFrame(() => {
+    if (hinge.current) {
+      const target = left ? -1.22 * progress : 1.22 * progress;
+      hinge.current.rotation.y += (target - hinge.current.rotation.y) * 0.09;
     }
   });
-  return <group ref={group} rotation={[-0.22,-0.28,-0.08]} scale={1.05}>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.22,0]} receiveShadow>
-      <cylinderGeometry args={[1.58,1.58,0.12,96]}/>
-      <meshStandardMaterial color="#e8e0d1" roughness={0.24} metalness={0.08}/>
-    </mesh>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.145,0]}>
-      <torusGeometry args={[1.42,0.025,12,96]}/>
-      <meshStandardMaterial color="#b99564" metalness={0.72} roughness={0.24}/>
-    </mesh>
-    <mesh position={[0,-0.12,0]}>
-      <cylinderGeometry args={[1.08,1.12,0.045,72]}/>
-      <meshStandardMaterial color="#f5eee2" roughness={0.3}/>
-    </mesh>
-    <Float speed={1.4} rotationIntensity={0.12} floatIntensity={0.12}>
-      <mesh position={[-0.35,0.05,0.12]} scale={[0.48,0.18,0.35]} rotation={[0.2,0.4,-0.3]}>
-        <sphereGeometry args={[1,32,24]}/><meshStandardMaterial color="#d66c43" roughness={0.3}/>
+  return <group ref={hinge} position={[left ? -1.12 : 1.12, 0, 2.15]}>
+    <group position={[left ? .56 : -.56, 1.48, 0]}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[1.12, 2.96, .16]} />
+        <meshStandardMaterial color="#493426" roughness={.34} />
       </mesh>
-      <mesh position={[0.34,0.03,-0.18]} scale={[0.4,0.16,0.3]} rotation={[0.1,-0.5,0.25]}>
-        <sphereGeometry args={[1,32,24]}/><meshStandardMaterial color="#b84b32" roughness={0.32}/>
+      <mesh position={[0, .05, .087]}>
+        <boxGeometry args={[.78, 2.56, .025]} />
+        <meshStandardMaterial color="#654632" roughness={.42} />
       </mesh>
-      <mesh position={[0.12,0.07,0.38]} scale={[0.32,0.14,0.23]} rotation={[0.1,0.7,0.2]}>
-        <sphereGeometry args={[1,32,24]}/><meshStandardMaterial color="#e5a65f" roughness={0.3}/>
-      </mesh>
-      {[-1,0,1].map((n)=><mesh key={n} position={[n*0.36,0.13,-0.45+n*0.08]} rotation={[0.1,n*0.55,-0.45+n*0.5]} scale={[0.12,0.035,0.32]}>
-        <sphereGeometry args={[1,24,16]}/><meshStandardMaterial color={n===0?"#617d4b":"#82945b"} roughness={0.65}/>
+      {[.46, -.48].map(y => <mesh key={y} position={[0, y, .11]}>
+        <boxGeometry args={[.82, .035, .025]} />
+        <meshStandardMaterial color="#b99158" metalness={.72} roughness={.24} />
       </mesh>)}
-      <mesh position={[-0.1,0.15,-0.12]} scale={[0.16,0.055,0.16]}>
-        <sphereGeometry args={[1,24,16]}/><meshStandardMaterial color="#f3d8a0" roughness={0.38}/>
+      <mesh position={[left ? .36 : -.36, -.03, .18]}>
+        <sphereGeometry args={[.055, 20, 20]} />
+        <meshStandardMaterial color="#d8b16f" metalness={.8} roughness={.2} />
       </mesh>
-    </Float>
+      <mesh position={[left ? .36 : -.36, -.03, .14]}>
+        <cylinderGeometry args={[.025, .025, .22, 16]} />
+        <meshStandardMaterial color="#d8b16f" metalness={.8} roughness={.2} />
+      </mesh>
+    </group>
   </group>;
 }
-function HeroScene(){
-  return <div className="hero-scene" aria-hidden="true"><Canvas dpr={[1,1.5]} camera={{position:[0,2.4,5.8],fov:38}} gl={{alpha:true,antialias:true}}>
-    <ambientLight intensity={1.5}/>
-    <directionalLight position={[3,5,4]} intensity={3.2} color="#ffe0b2"/>
-    <pointLight position={[-3,1,2]} intensity={2} color="#b6c99a"/>
-    <SignaturePlate/>
-    <ContactShadows position={[0,-0.42,0]} opacity={0.32} scale={5} blur={2.8}/>
-    <Environment preset="studio"/>
-  </Canvas></div>;
+
+function Chair({ x, z, rotation = 0 }) {
+  return <group position={[x, 0, z]} rotation={[0, rotation, 0]}>
+    <mesh position={[0, .48, 0]} castShadow>
+      <boxGeometry args={[.66, .12, .62]} />
+      <meshStandardMaterial color="#314438" roughness={.72} />
+    </mesh>
+    <mesh position={[0, .91, -.24]} castShadow>
+      <boxGeometry args={[.66, .82, .1]} />
+      <meshStandardMaterial color="#314438" roughness={.72} />
+    </mesh>
+    {[[-.24, -.22], [.24, -.22], [-.24, .22], [.24, .22]].map(([a,b],i)=><mesh key={i} position={[a,.23,b]}>
+      <cylinderGeometry args={[.035,.045,.48,10]} />
+      <meshStandardMaterial color="#493b2c" roughness={.6} />
+    </mesh>)}
+  </group>;
 }
 
-function Eyebrow({children}) { return <div className="eyebrow"><span/>{children}</div>; }
+function DiningTable({ table, selected, onSelect }) {
+  const [hovered, setHovered] = useState(false);
+  const color = selected ? '#c69a5c' : hovered ? '#b98c53' : '#806344';
+  return <group position={[table.x, 0, table.z]}
+    onClick={(e)=>{e.stopPropagation();onSelect(table.id);}}
+    onPointerOver={(e)=>{e.stopPropagation();setHovered(true);document.body.style.cursor='pointer';}}
+    onPointerOut={()=>{setHovered(false);document.body.style.cursor='auto';}}>
+    <mesh position={[0,.9,0]} castShadow receiveShadow>
+      <cylinderGeometry args={[.83,.78,.13,48]} />
+      <meshStandardMaterial color={color} roughness={.3} metalness={.08} />
+    </mesh>
+    <mesh position={[0,.48,0]} castShadow>
+      <cylinderGeometry args={[.12,.2,.78,24]} />
+      <meshStandardMaterial color="#493b2c" roughness={.5} />
+    </mesh>
+    <mesh position={[0,.12,0]} castShadow>
+      <cylinderGeometry args={[.48,.48,.1,32]} />
+      <meshStandardMaterial color="#493b2c" roughness={.55} />
+    </mesh>
+    {[0,Math.PI/2,Math.PI,Math.PI*1.5].map((a,i)=><group key={i} position={[Math.sin(a)*.93,0,Math.cos(a)*.93]} rotation={[0,a,0]}>
+      <Chair x={0} z={0} />
+    </group>)}
+    <mesh position={[-.23,.99,.12]}>
+      <cylinderGeometry args={[.19,.19,.025,32]} />
+      <meshStandardMaterial color="#f0e9db" roughness={.24} />
+    </mesh>
+    <mesh position={[.24,.99,-.1]}>
+      <cylinderGeometry args={[.19,.19,.025,32]} />
+      <meshStandardMaterial color="#f0e9db" roughness={.24} />
+    </mesh>
+    <mesh position={[0,1.08,0]}>
+      <cylinderGeometry args={[.045,.05,.15,16]} />
+      <meshStandardMaterial color="#b98e59" metalness={.55} roughness={.3} />
+    </mesh>
+    <mesh position={[0,1.19,0]}>
+      <sphereGeometry args={[.055,16,16]} />
+      <meshStandardMaterial color="#ffd28c" emissive="#e89d4b" emissiveIntensity={1.5} />
+    </mesh>
+    {selected && <mesh rotation={[-Math.PI/2,0,0]} position={[0,.025,0]}>
+      <ringGeometry args={[1.28,1.38,64]} />
+      <meshBasicMaterial color="#e5bb7a" />
+    </mesh>}
+    <Html position={[0,1.52,0]} center distanceFactor={11} style={{pointerEvents:'none'}}>
+      <div className={selected?'table-tag table-tag-selected':'table-tag'}>{table.id}</div>
+    </Html>
+  </group>;
+}
 
-export default function App(){
-  const [menuOpen,setMenuOpen]=useState(false);
-  const [date,setDate]=useState('');
-  const [time,setTime]=useState('19:00');
-  const [party,setParty]=useState('2 guests');
-  const [name,setName]=useState('');
-  const [phone,setPhone]=useState('');
-  const [notice,setNotice]=useState('');
-  const today=new Date().toISOString().slice(0,10);
-  const close=()=>setMenuOpen(false);
-  function reserve(e){
+function Room({ progress, selectedTable, onSelect }) {
+  const { camera } = useThree();
+  const smooth = useRef(0);
+  useFrame((state, delta) => {
+    smooth.current += (progress - smooth.current) * Math.min(1, delta * 2.2);
+    const p = smooth.current;
+    camera.position.set(0, 2.8 - p*.35, 10.2 - p*5.15);
+    camera.lookAt(0, 1.25, -1.45 - p*.8);
+  });
+  return <>
+    <color attach="background" args={['#171c18']} />
+    <fog attach="fog" args={['#171c18', 13, 27]} />
+    <ambientLight intensity={.65} />
+    <directionalLight position={[-4,8,5]} intensity={2.3} color="#ffe4bd" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} />
+    <pointLight position={[0,4,-3]} intensity={45} distance={13} color="#f4c78b" />
+    <pointLight position={[-4,3,-4]} intensity={20} distance={9} color="#e8ad69" />
+    <pointLight position={[4,3,-4]} intensity={18} distance={9} color="#e8ad69" />
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,-1.5]} receiveShadow>
+      <planeGeometry args={[14,15]} />
+      <meshStandardMaterial color="#4c493d" roughness={.78} />
+    </mesh>
+    <mesh position={[0,4.1,-6.8]} receiveShadow>
+      <boxGeometry args={[14,8.4,.28]} />
+      <meshStandardMaterial color="#26372d" roughness={.88} />
+    </mesh>
+    <mesh position={[-6.9,3.8,-1.8]}>
+      <boxGeometry args={[.25,7.6,10]} />
+      <meshStandardMaterial color="#344238" roughness={.85} />
+    </mesh>
+    <mesh position={[6.9,3.8,-1.8]}>
+      <boxGeometry args={[.25,7.6,10]} />
+      <meshStandardMaterial color="#344238" roughness={.85} />
+    </mesh>
+    <mesh position={[0,4.1,2.3]}>
+      <boxGeometry args={[14,8.2,.28]} />
+      <meshStandardMaterial color="#28382e" roughness={.9} />
+    </mesh>
+    <mesh position={[-2.25,1.55,2.28]}><boxGeometry args={[2.2,3.1,.42]}/><meshStandardMaterial color="#3c493d" roughness={.8}/></mesh>
+    <mesh position={[2.25,1.55,2.28]}><boxGeometry args={[2.2,3.1,.42]}/><meshStandardMaterial color="#3c493d" roughness={.8}/></mesh>
+    <mesh position={[0,3.15,2.25]}><boxGeometry args={[2.35,.18,.45]}/><meshStandardMaterial color="#b18a57" metalness={.6} roughness={.3}/></mesh>
+    <Door side="left" progress={progress} />
+    <Door side="right" progress={progress} />
+    {[-4.6,4.6].map((x,i)=><group key={i} position={[x,2.6,-6.58]}>
+      <mesh><boxGeometry args={[2.2,3.1,.12]}/><meshStandardMaterial color="#b88d5a" metalness={.35} roughness={.4}/></mesh>
+      <mesh position={[0,0,.08]}><boxGeometry args={[1.94,2.82,.04]}/><meshStandardMaterial color="#1d2923" emissive="#c48d52" emissiveIntensity={.15}/></mesh>
+    </group>)}
+    {tables.map(t=><DiningTable key={t.id} table={t} selected={selectedTable===t.id} onSelect={onSelect}/>)}
+    <mesh position={[0,2.8,-5.6]}>
+      <boxGeometry args={[2.5,1.1,.15]}/>
+      <meshStandardMaterial color="#5b4835" roughness={.6}/>
+    </mesh>
+    <mesh position={[0,2.8,-5.48]}>
+      <boxGeometry args={[2.25,.85,.03]}/>
+      <meshStandardMaterial color="#d1b17c" emissive="#a87942" emissiveIntensity={.4}/>
+    </mesh>
+    <ContactShadows position={[0,-.055,-1.8]} opacity={.45} scale={16} blur={2.5} far={8} />
+    <Environment preset="apartment" />
+  </>;
+}
+
+function Walkthrough({ progress, selectedTable, onSelect }) {
+  return <section className="walkthrough" id="experience">
+    <div className="walk-sticky">
+      <Canvas shadows dpr={[1,1.5]} camera={{position:[0,2.8,10.2],fov:43}} gl={{antialias:true,alpha:false}}>
+        <Room progress={progress} selectedTable={selectedTable} onSelect={onSelect}/>
+      </Canvas>
+      <div className="walk-vignette"/>
+      <div className="walk-copy">
+        <span className="walk-kicker">THE OLIVE TABLE · STEP INSIDE</span>
+        <h2>{progress < .2 ? <>A seat is waiting<br/><em>inside.</em></> : progress < .48 ? <>Come on in.<br/><em>We’ve opened up.</em></> : <>Find your place<br/><em>at the table.</em></>}</h2>
+        <p>{progress < .35 ? 'Scroll to open the doors and discover the dining room.' : 'Choose a table in the room. Your selection will be saved for your reservation request.'}</p>
+      </div>
+      <div className="walk-bottom">
+        <span>SCROLL TO EXPLORE</span><span className="scroll-line"><i style={{transform:`scaleY(${Math.max(.08,progress)})`}}/></span><span>01 — 03</span>
+      </div>
+      <div className="table-picker">
+        <small>SELECT A TABLE</small>
+        <div>{tables.map(t=><button key={t.id} className={selectedTable===t.id?'table-chip active':'table-chip'} onClick={()=>onSelect(t.id)}>{t.id}<span>{t.seats} seats</span></button>)}</div>
+      </div>
+      <div className="walk-instruction">{selectedTable ? <><Check size={15}/> {selectedTable} selected</> : <><Utensils size={15}/> Tap a table to choose your seat</>}</div>
+    </div>
+  </section>;
+}
+
+export default function App() {
+  const [progress, setProgress] = useState(0);
+  const [selectedTable, setSelectedTable] = useState('');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('19:00');
+  const [guests, setGuests] = useState('2');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const walkRef = useRef(null);
+  const today = new Date().toISOString().slice(0,10);
+
+  useEffect(() => {
+    const update = () => {
+      if (!walkRef.current) return;
+      const rect = walkRef.current.getBoundingClientRect();
+      const range = rect.height - window.innerHeight;
+      setProgress(Math.max(0, Math.min(1, range > 0 ? -rect.top / range : 0)));
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  function reserve(e) {
     e.preventDefault();
-    if(!date){setNotice('Please choose your preferred date.');return;}
-    if(!name.trim()||!phone.trim()){setNotice('Please add your name and phone number so our team can confirm your request.');return;}
-    const msg=`Hello! I'd like to request a table at The Olive Table. Name: ${name}. Phone: ${phone}. Date: ${date}. Time: ${time}. Party: ${party}. Please confirm availability.`;
-    window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');
-    setNotice('Your reservation request is ready in WhatsApp. Our team will confirm your table.');
+    if (!selectedTable) { setNotice('Choose a table in the dining room first.'); return; }
+    if (!date || !name.trim() || !phone.trim()) { setNotice('Please complete your date, name and phone number.'); return; }
+    const table = tables.find(t=>t.id===selectedTable);
+    const message = `Hello The Olive Table, please check this reservation request. Name: ${name}. Phone: ${phone}. Date: ${date}. Time: ${time}. Guests: ${guests}. Preferred table: ${table.id} (${table.name}). Please confirm availability.`;
+    window.open('https://wa.me/?text='+encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+    setNotice('Your request is ready to send. The restaurant team must confirm availability.');
   }
+
   return <div className="site-shell">
-    <div className="topline"><span>GOOD FOOD. GOOD COMPANY. ALWAYS.</span><span>OPEN DAILY · 12 PM — 11 PM</span></div>
-    <header className="header">
-      <a className="brand" href="#home" onClick={close}><span className="brand-symbol">O</span><span className="brand-name"><b>THE OLIVE TABLE</b><small>RESTAURANT · EST. 2024</small></span></a>
-      <button className="mobile-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen?<X/>:<Menu/>}</button>
-      <nav className={menuOpen?'nav nav-open':'nav'}><a href="#story" onClick={close}>Our story</a><a href="#menu" onClick={close}>The menu</a><a href="#experience" onClick={close}>The experience</a><a href="#visit" onClick={close}>Find us</a><a className="nav-book" href="#reservation" onClick={close}>Book a table <ArrowUpRight size={15}/></a></nav>
+    <div className="announcement"><span>GOOD FOOD · SLOW MOMENTS · WARM HOSPITALITY</span><span>OPEN DAILY · 12 PM — 11 PM</span></div>
+    <header className="site-header">
+      <a className="wordmark" href="#top"><span className="mark">O</span><span><b>THE OLIVE TABLE</b><small>RESTAURANT · EST. 2024</small></span></a>
+      <button className="nav-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen?<X/>:<MenuIcon/>}</button>
+      <nav className={menuOpen?'main-nav open':'main-nav'}><a href="#experience" onClick={()=>setMenuOpen(false)}>The dining room</a><a href="#menu" onClick={()=>setMenuOpen(false)}>The menu</a><a href="#reserve" onClick={()=>setMenuOpen(false)}>Reservations</a><a className="nav-cta" href="#reserve" onClick={()=>setMenuOpen(false)}>Find your table <ArrowUpRight size={15}/></a></nav>
     </header>
-    <main>
-      <section className="hero" id="home"><img src={images.hero} alt="Warmly lit restaurant dining room with a beautifully set table"/><div className="hero-shade"/><HeroScene/><div className="hero-copy"><Eyebrow>WELCOME TO THE TABLE</Eyebrow><h1>Come hungry.<br/><em>Leave happy.</em></h1><p>Thoughtful plates, seasonal ingredients and the kind of hospitality that makes you want to stay a little longer.</p><a className="hero-link" href="#menu">Explore our menu <span><ArrowRight size={17}/></span></a></div><div className="hero-foot"><span>FRESHLY PREPARED · LOCALLY INSPIRED</span><span>01 — A PLACE TO GATHER</span></div></section>
 
-      <section className="booking-wrap" id="reservation"><form className="booking-card" onSubmit={reserve}>
-        <div className="booking-intro"><Eyebrow>YOUR PLACE IS AT THE TABLE</Eyebrow><h2>Make a reservation</h2></div>
-        <label><span><CalendarDays/> DATE</span><input type="date" min={today} value={date} onChange={e=>setDate(e.target.value)} required/></label>
-        <label><span><Clock3/> TIME</span><select value={time} onChange={e=>setTime(e.target.value)}>{['12:00','12:30','13:00','13:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00','21:30'].map(t=><option key={t}>{t}</option>)}</select></label>
-        <label><span><Users/> PARTY SIZE</span><select value={party} onChange={e=>setParty(e.target.value)}>{['1 guest','2 guests','3 guests','4 guests','5 guests','6 guests','7+ guests'].map(x=><option key={x}>{x}</option>)}</select></label>
-        <label><span>YOUR NAME</span><input placeholder="Full name" value={name} onChange={e=>setName(e.target.value)} required/></label>
-        <label><span>PHONE NUMBER</span><input placeholder="+91" value={phone} onChange={e=>setPhone(e.target.value)} required/></label>
-        <button className="book-submit" type="submit">Request a table <ArrowRight/></button>
-      </form>{notice&&<p className="notice" role="status">{notice}</p>}<p className="booking-note">Reservation requests are confirmed personally by our team.</p></section>
+    <main id="top">
+      <section className="intro-hero">
+        <div className="intro-backdrop"/>
+        <div className="intro-content">
+          <span className="eyebrow">A PLACE TO GATHER</span>
+          <h1>Good evenings<br/>begin <em>at the door.</em></h1>
+          <p>Leave the outside world behind. Step into a room made for beautiful food, long conversations and one more glass.</p>
+          <a href="#experience" className="enter-link">ENTER THE RESTAURANT <ArrowDown size={16}/></a>
+        </div>
+        <div className="hero-side-note">AN EXPERIENCE IN THREE ACTS <span>01 / 03</span></div>
+      </section>
 
-      <section className="story section-pad" id="story"><div className="story-side"><Eyebrow>MORE THAN A MEAL</Eyebrow><span>01 / OUR PHILOSOPHY</span></div><div className="story-main"><h2>A table for every<br/>kind of <em>together.</em></h2><p>We believe the best moments happen around a table. A spontaneous lunch, a long-awaited celebration, one more story over dessert. We bring honest ingredients, generous flavours and warm hospitality together to make every visit feel special.</p><a className="text-link" href="#experience">Get to know us <ArrowUpRight/></a></div><div className="story-photo"><img src={images.dining} alt="Inviting restaurant interior with warm lighting and tables"/></div></section>
+      <div ref={walkRef}><Walkthrough progress={progress} selectedTable={selectedTable} onSelect={setSelectedTable}/></div>
 
-      <section className="menu-section section-pad" id="menu"><div className="section-heading"><div><Eyebrow>MADE WITH CARE, SERVED WITH LOVE</Eyebrow><h2>A little taste of<br/><em>what we do.</em></h2></div><p>Seasonal produce, familiar favourites and a few unexpected delights. Every dish starts with good ingredients and a little imagination.</p></div><div className="menu-grid">{menuItems.map((item,i)=><article className="menu-card" key={item.name}><div className="menu-photo"><img src={item.image} alt={item.name}/><span>{item.tag}</span></div><div className="menu-meta">{item.category}<span>0{i+1}</span></div><div className="menu-title"><h3>{item.name}</h3><b>{item.price}</b></div><p>{item.description}</p></article>)}</div><div className="menu-action"><a className="outline-link" href="#visit">Ask for the full menu <ArrowUpRight/></a><small>Menu and prices may change with seasonal availability.</small></div></section>
+      <section className="selection-summary">
+        <div><span className="eyebrow">YOUR PLACE, YOUR PACE</span><h2>{selectedTable ? <>You chose <em>{selectedTable}</em>.</> : <>A table with<br/><em>your name on it.</em></>}</h2><p>{selectedTable ? `Your preferred table is saved. Continue below to send a reservation request.` : 'Choose a table from the dining room above, then tell us when you would like to visit.'}</p></div>
+        <a href="#reserve" className="dark-button">Continue to booking <ArrowRight size={16}/></a>
+      </section>
 
-      <section className="quote-band"><div className="quote-photo"><img src={images.interior} alt="Restaurant table set for a memorable dinner"/></div><div className="quote-copy"><span className="quote-mark">“</span><blockquote>Great food brings people together. The memories make them stay.</blockquote><small>THE OLIVE TABLE WAY</small></div></section>
+      <section className="menu-section" id="menu">
+        <div className="menu-heading"><div><span className="eyebrow">ACT II · FROM OUR KITCHEN</span><h2>Made to be<br/><em>remembered.</em></h2></div><p>A thoughtful menu built around seasonal ingredients, generous flavours and the pleasure of sharing something wonderful.</p></div>
+        <div className="menu-list">{menuItems.map((item,i)=><article className="menu-row" key={item.name}><span className="menu-number">0{i+1}</span><div className="menu-item-main"><small>{item.group} · {item.note}</small><h3>{item.name}</h3><p>{item.detail}</p></div><b className="menu-price">{item.price}</b></article>)}</div>
+        <p className="menu-footnote">A sample menu for the experience. Final dishes, ingredients and prices should be confirmed by the restaurant.</p>
+      </section>
 
-      <section className="experience section-pad" id="experience"><div className="experience-head"><Eyebrow>THE LITTLE THINGS MATTER</Eyebrow><h2>Made for <em>moments.</em></h2><p>Whether it is a weekday catch-up or a once-in-a-lifetime celebration, there is always room at our table.</p></div><div className="experience-grid"><article><span className="exp-icon"><ChefHat/></span><small>01 · THE KITCHEN</small><h3>Fresh from our kitchen</h3><p>Made with care, cooked to order and inspired by ingredients at their best.</p></article><article><span className="exp-icon"><Wine/></span><small>02 · THE GATHERING</small><h3>Celebrate together</h3><p>Birthdays, date nights and just-because dinners. Let us make it memorable.</p></article><article><span className="exp-icon"><Leaf/></span><small>03 · THE INGREDIENTS</small><h3>Goodness, naturally</h3><p>We celebrate seasonal flavours and thoughtful sourcing in every plate.</p></article></div></section>
-
-      <section className="chef-section"><div className="chef-photo"><img src={images.chef} alt="Chef preparing a dish in a professional kitchen"/></div><div className="chef-copy"><Eyebrow>A PASSION FOR THE PLATE</Eyebrow><h2>Simple ingredients.<br/><em>Beautifully done.</em></h2><p>Our kitchen is guided by curiosity, craft and respect for the ingredients we work with. We keep things thoughtful, flavours generous and every plate full of character.</p><a className="light-outline" href="#menu">Discover the menu <ArrowUpRight/></a></div></section>
-
-      <section className="visit section-pad" id="visit"><div className="visit-heading"><Eyebrow>WE’LL SAVE YOU A SEAT</Eyebrow><h2>Come on <em>over.</em></h2><p>Good things are better shared. Plan your visit and let us take care of the rest.</p><a className="visit-button" href="#reservation">Book your table <ArrowRight/></a></div><div className="visit-details"><div><MapPin/><span><b>FIND US</b><small>Restaurant address to be added</small></span></div><div><Clock3/><span><b>OPENING HOURS</b><small>Daily · 12:00 PM – 11:00 PM</small></span></div><div><Phone/><span><b>CALL THE TEAM</b><small>+91 00000 00000</small></span></div><div><Coffee/><span><b>GOOD TO KNOW</b><small>Walk-ins welcome, subject to availability</small></span></div></div></section>
+      <section className="reservation-section" id="reserve">
+        <div className="reserve-intro"><span className="eyebrow">ACT III · MAKE IT YOUR EVENING</span><h2>We’ll keep<br/><em>your seat.</em></h2><p>Tell us when you’re coming and we’ll do our best to make the evening yours.</p><div className="reserve-detail"><Clock3/><span>DAILY · 12:00 PM – 11:00 PM</span></div><div className="reserve-detail"><MapPin/><span>RESTAURANT ADDRESS TO BE ADDED</span></div></div>
+        <form className="reservation-form" onSubmit={reserve}>
+          <div className="form-heading"><span>YOUR RESERVATION</span><small>{selectedTable ? `PREFERRED TABLE · ${selectedTable}` : 'SELECT A TABLE IN THE DINING ROOM'}</small></div>
+          <label>FULL NAME<input value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" required/></label>
+          <label>PHONE NUMBER<input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91" required/></label>
+          <div className="form-row"><label>DATE<input type="date" min={today} value={date} onChange={e=>setDate(e.target.value)} required/></label><label>TIME<select value={time} onChange={e=>setTime(e.target.value)}>{['12:00','12:30','13:00','13:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00','21:30'].map(t=><option key={t}>{t}</option>)}</select></label></div>
+          <div className="form-row"><label>GUESTS<select value={guests} onChange={e=>setGuests(e.target.value)}>{['1','2','3','4','5','6','7+'].map(t=><option key={t} value={t}>{t} {t==='1'?'guest':'guests'}</option>)}</select></label><label>YOUR TABLE<input value={selectedTable || 'Choose in dining room'} readOnly/></label></div>
+          <button className="submit-button" type="submit">REQUEST THIS TABLE <ArrowRight size={16}/></button>
+          {notice && <p className="form-notice" role="status">{notice}</p>}
+          <small className="form-disclaimer">This sends a request for confirmation. Your table is not confirmed until the restaurant replies.</small>
+        </form>
+      </section>
     </main>
-    <footer className="footer"><div className="footer-main"><div><a className="brand brand-footer" href="#home"><span className="brand-symbol">O</span><span className="brand-name"><b>THE OLIVE TABLE</b><small>RESTAURANT · EST. 2024</small></span></a><p>Good food. Good company.<br/>Always room for one more.</p></div><div className="footer-col"><b>EXPLORE</b><a href="#story">Our story</a><a href="#menu">The menu</a><a href="#experience">The experience</a><a href="#reservation">Reservations</a></div><div className="footer-col"><b>CONTACT</b><a href="tel:+910000000000">+91 00000 00000</a><a href="mailto:hello@theolivetable.com">hello@theolivetable.com</a><span>Address to be updated</span></div><div className="footer-col"><b>FOLLOW ALONG</b><div className="socials"><a href="#visit" aria-label="Instagram"><Instagram/></a><a href="#visit" aria-label="Facebook"><Facebook/></a></div><span>Good things are happening here.</span></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} THE OLIVE TABLE</span><span>MADE FOR THE LOVE OF GOOD FOOD.</span><a href="#home">BACK TO TOP ↑</a></div></footer>
+
+    <footer className="site-footer"><a className="wordmark" href="#top"><span className="mark">O</span><span><b>THE OLIVE TABLE</b><small>RESTAURANT · EST. 2024</small></span></a><p>Good food. Good company.<br/>Always room for one more.</p><div><a href="#menu">Menu</a><a href="#experience">The room</a><a href="#reserve">Reservations</a></div><small>© {new Date().getFullYear()} THE OLIVE TABLE · MADE FOR THE LOVE OF GOOD FOOD</small></footer>
   </div>;
 }
